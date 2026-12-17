@@ -52,8 +52,9 @@ export async function update(req, res) {
   if (r.status !== "published") throw forbidden("This review was removed by a moderator", "REVIEW_REMOVED");
   const body = reviewSchema.pick({ rating: true, comment: true }).partial().parse(req.body);
   const set = { updatedAt: new Date() };
-  if (body.rating !== undefined) set.rating = body.rating;
-  if (body.comment !== undefined) set.comment = body.comment;
+  // only change what was really sent (zod would fill comment with "" otherwise)
+  if (req.body?.rating !== undefined) set.rating = body.rating;
+  if (req.body?.comment !== undefined) set.comment = body.comment;
   const fresh = await req.db.collection("reviews").findOneAndUpdate({ _id: r._id }, { $set: set }, { returnDocument: "after" });
   await recomputeRating(req.db, r.productId);
   res.json({ success: true, data: fresh });
