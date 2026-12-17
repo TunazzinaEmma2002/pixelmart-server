@@ -9,6 +9,7 @@
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
     "seed": "node scripts/seed.js",
+    "seed:fresh": "node scripts/seed.js --fresh",
     "test": "node --test tests/api.test.js"
   },
   "engines": {
