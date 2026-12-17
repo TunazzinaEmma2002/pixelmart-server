@@ -1,0 +1,23 @@
+import { Router } from "express";
+import * as c from "./admin.controller.js";
+import { verifyAdmin } from "../../middleware/auth.js";
+
+const router = Router();
+router.use(verifyAdmin);
+router.get("/overview", c.overview);
+router.get("/users", c.users);
+router.get("/users/:id", c.userDetails);
+router.patch("/users/:id/role", c.changeRole);
+router.patch("/users/:id/status", c.changeStatus);
+router.get("/seller-applications", c.applications);
+router.patch("/seller-applications/:userId", c.decideApplication);
+router.get("/products", c.products);
+router.get("/products/:id", c.productDetails);
+router.patch("/products/:id/status", c.moderateProduct);
+router.delete("/products/:id", c.deleteProduct);
+router.get("/orders", c.orders);
+router.get("/orders/:id", c.orderDetails);
+router.get("/payments", c.payments);
+router.get("/reviews", c.reviews);
+router.delete("/reviews/:id", c.removeReview);
+export default router;
