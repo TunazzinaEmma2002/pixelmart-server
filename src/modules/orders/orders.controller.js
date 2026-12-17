@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { badRequest, conflict, forbidden, notFound } from "../../utils/httpError.js";
-import { oid, round2, finalPrice, pageParams, pageMeta, orderNo, escapeRegex } from "../../utils/helpers.js";
+import { oid, round2, finalPrice, pageParams, pageMeta, orderNo } from "../../utils/helpers.js";
 import { makeSslCommerz } from "../../services/sslcommerz.js";
 import { streamFile } from "../files/files.controller.js";
 
@@ -102,4 +102,3 @@ export async function download(req, res) {
   if (!ok) throw notFound("The file is no longer available");
   await req.db.collection("orders").updateOne({ _id: o._id }, { $set: { [`items.${idx}.lastDownloadAt`]: new Date() }, $inc: { [`items.${idx}.downloadCount`]: 1 } });
 }
-export { escapeRegex };
