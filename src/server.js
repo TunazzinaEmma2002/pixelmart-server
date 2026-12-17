@@ -1,5 +1,9 @@
-import { createApp } from "./app.js";
 import { loadConfig } from "./config/env.js";
+import { createApp } from "./app.js";
 
 const config = loadConfig();
-createApp({ config }).listen(config.port, () => console.log(`PixelMart API running on port ${config.port}`));
+const app = createApp({ config });
+
+app.listen(config.port, () => {
+  console.log(`PixelMart server running on http://localhost:${config.port}`);
+});

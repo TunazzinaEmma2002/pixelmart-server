@@ -1,54 +1,45 @@
 import express from "express";
-import cors from "cors";
-import helmet from "helmet";
-import { loadConfig } from "./config/env.js";
-import { makeDbGetter, makeBucket } from "./config/db.js";
-import { makeJwtVerifier } from "./middleware/auth.js";
-import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
-import routes from "./routes.js";
+import categoriesRoutes from "./modules/categories/categories.routes.js";
 
-// createApp accepts overrides so tests can plug in a fake database, a local JWT key and a fake gateway.
-export function createApp(overrides = {}) {
-  const config = overrides.config || loadConfig();
-  const getDb = overrides.getDb || makeDbGetter(config);
-  const ctx = {
-    config,
-    getDb,
-    getBucket: overrides.getBucket || (async () => makeBucket(await getDb())),
-    verifyJwt: overrides.verifyJwt || makeJwtVerifier(config),
-    fetch: overrides.fetch || globalThis.fetch,
-  };
-
+export function createApp({ config = {}, getDb, verifyJwt, fetch } = {}) {
   const app = express();
-  app.disable("x-powered-by");
-  app.set("trust proxy", 1);
-  app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
-  app.use(cors({
-    origin(origin, cb) {
-      if (!origin || config.clientUrls.includes(origin)) return cb(null, true);
-      cb(null, false);
-    },
-    methods: ["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization"],
-    maxAge: 86400,
-  }));
-  app.use(express.json({ limit: "200kb" }));
-  app.use(express.urlencoded({ extended: false, limit: "100kb" })); // SSLCommerz posts forms
+  app.use(express.json());
 
-  // Every request gets the shared context and a database handle.
-  app.use(async (req, _res, next) => {
-    req.ctx = ctx;
-    if (req.path === "/" || req.path === "/api/health") return next();
-    req.db = await getDb();
-    req.bucket = () => ctx.getBucket();
+  app.use((req, res, next) => {
+    const allowedOrigins = [config.clientUrl, "http://localhost:3000"].filter(Boolean);
+    const origin = req.headers.origin;
+    if (origin && allowedOrigins.includes(origin)) {
+      res.setHeader("Access-Control-Allow-Origin", origin);
+      res.setHeader("Access-Control-Allow-Credentials", "true");
+      res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+      res.setHeader("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS");
+    }
+    if (req.method === "OPTIONS") return res.sendStatus(204);
     next();
   });
 
-  app.get("/", (_req, res) => res.json({ name: "PixelMart API", status: "ok" }));
-  app.get("/api/health", (_req, res) => res.json({ success: true, status: "ok", time: new Date().toISOString() }));
-  app.use("/api", routes);
+  app.locals.config = config;
+  app.locals.getDb = getDb;
+  app.locals.verifyJwt = verifyJwt;
+  app.locals.fetch = fetch;
 
-  app.use(notFoundHandler);
-  app.use(errorHandler);
+  app.get("/api/health", (req, res) => {
+    res.status(200).json({ ok: true, service: "pixelmart-server" });
+  });
+
+  app.use("/api", categoriesRoutes);
+
+  app.use((req, res) => {
+    res.status(404).json({ code: "ROUTE_NOT_FOUND", message: "Route not found" });
+  });
+
+  app.use((err, req, res, next) => {
+    const status = err.status || 500;
+    res.status(status).json({
+      code: err.code || "INTERNAL_SERVER_ERROR",
+      message: err.message || "Something went wrong",
+    });
+  });
+
   return app;
 }
