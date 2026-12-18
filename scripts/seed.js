@@ -79,7 +79,7 @@ const sellers = [];
 for (const [name, email, storeName] of CREATORS) {
   sellers.push(await upsertUser(name, email, "seller", {
     bio: `${storeName} makes digital assets for designers and developers.`,
-    sellerApplication: { status: "approved", storeName, portfolio: "https://example.com", about: "Creating premium digital assets since 2021.", appliedAt: ago(90), reviewedAt: ago(85) },
+    sellerApplication: { status: "approved", storeName, portfolio: "https://example.com", storeDescription: "Creating premium digital assets since 2021.", experience: "expert", productTypes: ["UI kits"], phone: "01700000000", submittedAt: ago(90), reviewedAt: ago(85) },
   }));
 }
 const buyers = [];
