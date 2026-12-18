@@ -1,216 +1,55 @@
-# PixelMart – Digital Product Marketplace
+# PixelMart Server
 
-A full-stack digital product marketplace REST API built with **Node.js, Express.js, MongoDB, Better Auth, and SSLCommerz**.
+REST API for **PixelMart – Digital Product Marketplace**, where creators sell digital assets (UI kits, fonts, e-books, templates…) and buyers purchase and download them securely.
 
-PixelMart allows users to explore and purchase digital products, sellers to manage their products and earnings, and administrators to moderate the marketplace.
+- **Live API:** https://YOUR-SERVER.vercel.app  *(replace after deploy)*
+- **Client repo:** https://github.com/TunazzinaEmma2002/pixelmart-client
+- **Live site:** https://YOUR-CLIENT.vercel.app
 
-## 🔗 Project Links
+## Features
+- Role-based API: **Admin / Seller / Buyer** (new users are Buyers by default)
+- Public: explore with **server-side** search, filter (category, price, rating, file type), sort and pagination; featured, trending, compare, creators, public stats
+- Seller: private file upload (MongoDB **GridFS**), product CRUD (edits to important fields send the product back to review), sales, earnings (10% commission / 90% net), reviews, monthly charts data
+- Buyer: checkout through **SSLCommerz**, purchases, secure download (only the paying owner), verified reviews (one per product), wishlist
+- Admin: users (role, block/unblock, last admin is protected), seller applications, product moderation (approve/reject with reason/archive/delete), orders, payments, reviews (remove with reason), categories, overview aggregations
+- **AI recommendations** with Google Gemini (key stays on the server, rate limited, keyword fallback if AI fails)
+- Helmet, CORS allow-list, zod validation, central error handler, MongoDB indexes
 
-- **Server Repository:** https://github.com/TunazzinaEmma2002/pixelmart-server
-- **Client Repository:** https://github.com/TunazzinaEmma2002/pixelmart-client
-- **Live Server:** Add your deployed server URL
-- **Live Client:** Add your deployed frontend URL
+## Packages
+express, cors, helmet, dotenv, mongodb, jose, multer, zod
 
-## 🚀 Features
+## How authentication is verified (Better Auth → Express)
+1. Better Auth lives in the Next.js client with the `jwt` plugin. After login the browser asks `authClient.token()` and sends `Authorization: Bearer <jwt>` to this server.
+2. `middleware/auth.js` verifies the token with **jose** `createRemoteJWKSet(AUTH_URL/api/auth/jwks)` (signature, issuer and audience = `AUTH_URL`, expiry).
+3. The user is then loaded from the MongoDB `user` collection. **Role and blocked status always come from the database**, never from the token or the request body.
+4. `verifyToken`, `verifyAdmin`, `verifySeller`, `verifyBuyer` guard routes. Error codes: `NO_TOKEN`, `INVALID_TOKEN`, `TOKEN_EXPIRED`, `USER_NOT_FOUND`, `ACCOUNT_BLOCKED`, `WRONG_ROLE`.
 
-### 👤 Authentication & Authorization
-- Better Auth integration with JWT authentication
-- Email/password and Google authentication support
-- Role-based access control
-- Three user roles: Buyer, Seller, and Admin
-- Protected API routes
-- Database-based user role verification
-- Blocked account protection
+## Environment variables
+Copy `.env.example` to `.env`:
 
-### 🛍️ Public Marketplace
-- Browse approved digital products
-- Search products by keyword
-- Filter by category, price, rating, and file type
-- Sort by price, popularity, and newest products
-- Server-side pagination
-- Featured, trending, and recently added products
-- Product details and related products
-- Product comparison
-- Public seller information
-- Product reviews and rating distribution
-
-### 🧑‍💻 Seller Dashboard
-- Seller product management
-- Create, update, and delete products
-- Manage product approval status
-- Upload digital product files
-- View product sales and earnings
-- Seller overview and analytics
-- Monthly sales statistics
-- View customer reviews
-- Product ownership verification
-
-### 🛒 Buyer Features
-- Digital product checkout
-- SSLCommerz payment integration
-- Purchase history
-- Secure digital product downloads
-- Product reviews and ratings
-- Wishlist management
-
-### 🛡️ Admin Dashboard
-- User management
-- Seller application management
-- Product moderation
-- Product approval and rejection
-- Category management
-- Order and payment monitoring
-- Review moderation
-- Marketplace statistics and analytics
-
-### 🤖 AI Recommendations
-- Gemini AI integration
-- Personalized digital product recommendations
-- Backend-powered AI recommendation API
-
-### 🔒 Security
-- JWT signature verification using Better Auth JWKS
-- Role-based authorization middleware
-- Seller product ownership validation
-- Zod request validation
-- Secure private file storage using MongoDB GridFS
-- Protected product download access
-- Server-side payment verification
-- Duplicate payment completion protection
-- Helmet security headers
-- Configurable CORS
-- Centralized error handling
-- MongoDB indexes for improved performance
-
-## 🧰 Technology Stack
-
-| Technology | Purpose |
+| Name | Meaning |
 |---|---|
-| Node.js | JavaScript runtime |
-| Express.js | REST API framework |
-| MongoDB | Database |
-| MongoDB GridFS | Digital file storage |
-| Better Auth | Authentication |
-| JOSE | JWT verification |
-| Zod | Request validation |
-| SSLCommerz | Payment gateway |
-| Google Gemini AI | AI recommendations |
-| Helmet | Security headers |
+| MONGODB_URI / MONGODB_DB | MongoDB Atlas connection string / database name (same DB as the client) |
+| CLIENT_URL | Client URL(s), comma separated (CORS) |
+| AUTH_URL | Client URL where Better Auth runs (JWKS + issuer) |
+| SERVER_URL | Public URL of this server (SSLCommerz callbacks) |
+| SSLCOMMERZ_STORE_ID / PASSWORD / IS_LIVE | Sandbox store credentials |
+| GEMINI_API_KEY / GEMINI_MODEL | Google AI Studio key |
+| COMMISSION_RATE | default 0.1 |
 
-## 📁 Project Structure
-
-```text
-pixelmart-server/
-├── src/
-│   ├── config/
-│   │   ├── db.js
-│   │   ├── env.js
-│   │   └── indexes.js
-│   ├── middleware/
-│   │   └── auth.js
-│   ├── modules/
-│   │   ├── admin/
-│   │   ├── ai/
-│   │   ├── categories/
-│   │   ├── dashboard/
-│   │   ├── files/
-│   │   ├── orders/
-│   │   ├── payments/
-│   │   ├── products/
-│   │   ├── reviews/
-│   │   ├── seller/
-│   │   ├── sellers/
-│   │   ├── users/
-│   │   └── wishlist/
-│   ├── services/
-│   ├── utils/
-│   ├── app.js
-│   ├── routes.js
-│   └── server.js
-├── scripts/
-├── api/
-├── tests/
-├── .env.example
-├── package.json
-├── vercel.json
-└── README.md
-```
-
-## ⚙️ Installation
-
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/TunazzinaEmma2002/pixelmart-server.git
-```
-
-### 2. Navigate to the project
-
-```bash
-cd pixelmart-server
-```
-
-### 3. Install dependencies
-
+## Run
 ```bash
 npm install
+npm run dev      # http://localhost:5000
+npm run seed     # demo categories, 40 products, orders, reviews
 ```
 
-### 4. Configure environment variables
+## Challenges implemented
+- **Server-side search/filter/sort/pagination** in `modules/products`.
+- **Aggregation + indexes**: dashboards, charts and earnings use `$group/$lookup/$dateToString`; indexes are listed with reasons in `src/config/indexes.js`.
+- **Payment safety**: price is calculated on the server; the SSLCommerz validator API, `tran_id` and amount are checked; the finalizer is idempotent.
+- **Private files**: never exposed in public product JSON; streamed from GridFS only to the paying owner.
 
-Create a `.env` file in the root directory.
-
-```env
-PORT=5000
-
-MONGODB_URI=your_mongodb_connection_string
-MONGODB_DB=pixelmart
-
-CLIENT_URL=http://localhost:3000
-AUTH_URL=http://localhost:3000
-SERVER_URL=http://localhost:5000
-
-JWT_SECRET=your_secure_jwt_secret
-
-SSLCOMMERZ_STORE_ID=your_store_id
-SSLCOMMERZ_STORE_PASSWORD=your_store_password
-SSLCOMMERZ_IS_LIVE=false
-
-GEMINI_API_KEY=your_gemini_api_key
-GEMINI_MODEL=your_configured_gemini_model
-
-COMMISSION_RATE=10
-```
-
-**Important:** Never commit your `.env` file or expose secret keys in public repositories.
-
-### 5. Start the development server
-
-```bash
-npm run dev
-```
-
-### 6. Run the production server
-
-```bash
-npm start
-```
-
-## 🧪 Testing
-
-Run the available automated tests:
-
-```bash
-npm test
-```
-
-## 🌐 API Overview
-
-| Endpoint | Description |
-|---|---|
-| `/categories` | Public category listing |
-| `/products` | Product exploration, search, and filtering |
-| `/products/featured` | Featured products |
-| `/products/trending` | Trending products |
-| `/products/recent` | Recently added products |
-| `/products/compare` | Product comparison
+## Notes
+- Vercel accepts ~4.5 MB per request, so product files are limited to **4 MB**.
+- Entry for Vercel: `api/index.js` with a rewrite in `vercel.json`.
