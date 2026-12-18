@@ -1,9 +1,12 @@
 import { Router } from "express";
-import { createAdminCategory, listCategories } from "./categories.controller.js";
+import * as c from "./categories.controller.js";
+import { verifyAdmin } from "../../middleware/auth.js";
 
-const router = Router();
+export const publicRouter = Router();
+publicRouter.get("/", c.listActive);
 
-router.get("/categories", listCategories);
-router.post("/admin/categories", createAdminCategory);
-
-export default router;
+export const adminRouter = Router();
+adminRouter.use(verifyAdmin);
+adminRouter.get("/", c.listAll);
+adminRouter.post("/", c.create);
+adminRouter.patch("/:id", c.update);
