@@ -52,3 +52,4 @@ export function createApp(overrides = {}) {
   app.use(errorHandler);
   return app;
 }
+export default createApp();
