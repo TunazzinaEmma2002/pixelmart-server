@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { badRequest, conflict, forbidden, notFound } from "../../utils/httpError.js";
 import { oid, round2, finalPrice, pageParams, pageMeta, orderNo } from "../../utils/helpers.js";
-import { makeSslCommerz } from "../../services/sslcommerz.js";
+import { makeStripe } from "../../services/stripe.js";
 import { streamFile } from "../files/files.controller.js";
 
 // What the browser may see: never the private file reference
@@ -43,19 +43,17 @@ export async function checkout(req, res) {
   const { insertedId } = await req.db.collection("orders").insertOne(order);
   await req.db.collection("payments").insertOne({
     orderId: insertedId, tranId, buyerId: req.user._id, buyerName: req.user.name, buyerEmail: req.user.email,
-    gateway: "SSLCommerz", amount: total, currency: "BDT", status: "initiated", createdAt: new Date(), validatedAt: null,
+    gateway: "Stripe", amount: total, currency: "BDT", status: "initiated", createdAt: new Date(), validatedAt: null,
   });
 
   const { serverUrl } = req.ctx.config;
   try {
-    const session = await makeSslCommerz(req.ctx).createSession({
-      total_amount: total.toFixed(2), currency: "BDT", tran_id: tranId,
-      success_url: `${serverUrl}/api/payments/success`, fail_url: `${serverUrl}/api/payments/fail`,
-      cancel_url: `${serverUrl}/api/payments/cancel`, ipn_url: `${serverUrl}/api/payments/ipn`,
-      shipping_method: "NO", product_name: items.map((i) => i.name).join(", ").slice(0, 200), product_category: "digital", product_profile: "non-physical-goods",
-      cus_name: req.user.name, cus_email: req.user.email, cus_add1: "Dhaka", cus_city: "Dhaka", cus_country: "Bangladesh", cus_phone: "01700000000",
+    const session = await makeStripe(req.ctx).createSession({
+      tranId, orderNo: order.orderNo, total, email: req.user.email,
+      successUrl: `${serverUrl}/api/payments/success?tran_id=${tranId}&session_id={CHECKOUT_SESSION_ID}`,
+      cancelUrl: `${serverUrl}/api/payments/cancel?tran_id=${tranId}`,
     });
-    res.status(201).json({ success: true, data: { orderId: insertedId, tranId, total, gatewayUrl: session.GatewayPageURL } });
+    res.status(201).json({ success: true, data: { orderId: insertedId, tranId, total, gatewayUrl: session.url } });
   } catch (e) {
     await req.db.collection("orders").updateOne({ _id: insertedId }, { $set: { paymentStatus: "failed", orderStatus: "failed" } });
     await req.db.collection("payments").updateOne({ tranId }, { $set: { status: "failed", failureReason: e.message } });

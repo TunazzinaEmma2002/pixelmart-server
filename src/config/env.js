@@ -22,6 +22,7 @@ export function loadConfig(env = process.env) {
       storePassword: env.SSLCOMMERZ_STORE_PASSWORD || "",
       isLive: env.SSLCOMMERZ_IS_LIVE === "true",
     },
+    stripe: { secretKey: env.STRIPE_SECRET_KEY || "", bdtPerUsd: Number(env.STRIPE_BDT_PER_USD) || 120 },
     gemini: { apiKey: env.GEMINI_API_KEY || "", model: env.GEMINI_MODEL || "gemini-3.5-flash-lite" },
   };
 }

@@ -1,10 +1,9 @@
 import { Router } from "express";
 import * as c from "./payments.controller.js";
 
-// SSLCommerz sends the buyer's browser (POST) and its own server (IPN) to these addresses.
+// Stripe sends the buyer's browser back to one of these addresses after the hosted payment page.
 const router = Router();
-for (const [path, handler] of [["/success", c.success], ["/fail", c.fail], ["/cancel", c.cancel], ["/ipn", c.ipn]]) {
-  router.post(path, handler);
-  if (path !== "/ipn") router.get(path, handler);
-}
+router.get("/success", c.success);
+router.get("/cancel", c.cancel);
+router.get("/fail", c.fail);
 export default router;
