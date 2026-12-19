@@ -1,3 +1,5 @@
+import dns from "node:dns";
+dns.setServers(["8.8.8.8", "1.1.1.1"]);
 import "dotenv/config";
 
 // Reads every setting from environment variables. Nothing secret is written in the code.
@@ -20,6 +22,6 @@ export function loadConfig(env = process.env) {
       storePassword: env.SSLCOMMERZ_STORE_PASSWORD || "",
       isLive: env.SSLCOMMERZ_IS_LIVE === "true",
     },
-    gemini: { apiKey: env.GEMINI_API_KEY || "", model: env.GEMINI_MODEL || "gemini-2.5-flash" },
+    gemini: { apiKey: env.GEMINI_API_KEY || "", model: env.GEMINI_MODEL || "gemini-3.5-flash-lite" },
   };
 }
