@@ -2,15 +2,25 @@
 
 REST API for **PixelMart – Digital Product Marketplace**, where creators sell digital assets (UI kits, fonts, e-books, templates…) and buyers purchase and download them securely.
 
-- **Live API:** https://YOUR-SERVER.vercel.app  *(replace after deploy)*
+- **Live API:** https://pixelmart-server-kohl.vercel.app
 - **Client repo:** https://github.com/TunazzinaEmma2002/pixelmart-client
-- **Live site:** https://YOUR-CLIENT.vercel.app
+- **Live site:** https://pixelmart-client-silk.vercel.app
+
+## Demo accounts
+
+| Role | Email | Password |
+|---|---|---|
+| Admin | admin@pixelmart.com | Demo@123 |
+| Seller | seller@pixelmart.com | Demo@123 |
+| Buyer | buyer@pixelmart.com | Demo@123 |
+
+**Test payment (Stripe test mode):** card `4242 4242 4242 4242`, any future expiry date, any CVC. No real money is charged.
 
 ## Features
 - Role-based API: **Admin / Seller / Buyer** (new users are Buyers by default)
 - Public: explore with **server-side** search, filter (category, price, rating, file type), sort and pagination; featured, trending, compare, creators, public stats
 - Seller: private file upload (MongoDB **GridFS**), product CRUD (edits to important fields send the product back to review), sales, earnings (10% commission / 90% net), reviews, monthly charts data
-- Buyer: checkout through **SSLCommerz**, purchases, secure download (only the paying owner), verified reviews (one per product), wishlist
+- Buyer: checkout through **Stripe** (test mode), purchases, secure download (only the paying owner), verified reviews (one per product), wishlist
 - Admin: users (role, block/unblock, last admin is protected), seller applications, product moderation (approve/reject with reason/archive/delete), orders, payments, reviews (remove with reason), categories, overview aggregations
 - **AI recommendations** with Google Gemini (key stays on the server, rate limited, keyword fallback if AI fails)
 - Helmet, CORS allow-list, zod validation, central error handler, MongoDB indexes
@@ -32,8 +42,8 @@ Copy `.env.example` to `.env`:
 | MONGODB_URI / MONGODB_DB | MongoDB Atlas connection string / database name (same DB as the client) |
 | CLIENT_URL | Client URL(s), comma separated (CORS) |
 | AUTH_URL | Client URL where Better Auth runs (JWKS + issuer) |
-| SERVER_URL | Public URL of this server (SSLCommerz callbacks) |
-| SSLCOMMERZ_STORE_ID / PASSWORD / IS_LIVE | Sandbox store credentials |
+| SERVER_URL | Public URL of this server (payment return links) |
+| STRIPE_SECRET_KEY / STRIPE_BDT_PER_USD | Stripe test secret key (sk_test_...) / BDT per USD rate (default 120) |
 | GEMINI_API_KEY / GEMINI_MODEL | Google AI Studio key |
 | COMMISSION_RATE | default 0.1 |
 
@@ -47,7 +57,7 @@ npm run seed     # demo categories, 40 products, orders, reviews
 ## Challenges implemented
 - **Server-side search/filter/sort/pagination** in `modules/products`.
 - **Aggregation + indexes**: dashboards, charts and earnings use `$group/$lookup/$dateToString`; indexes are listed with reasons in `src/config/indexes.js`.
-- **Payment safety**: price is calculated on the server; the SSLCommerz validator API, `tran_id` and amount are checked; the finalizer is idempotent.
+- **Payment safety**: price is calculated on the server; the Stripe Checkout session is verified on the server (payment status, `tran_id`, currency and amount); the finalizer is idempotent.
 - **Private files**: never exposed in public product JSON; streamed from GridFS only to the paying owner.
 
 ## Notes
